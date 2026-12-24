@@ -48,7 +48,9 @@ class Sync():
 
     def exists(self, path: str) -> bool:
         finfo = self.stat(path)
-        return finfo.mtime is not None
+        # adbd replies with zeros if the path does not exist. The mtime alone is not
+        # enough, an existing file can have the epoch as mtime.
+        return finfo.mode != 0
 
     def stat(self, path: str) -> FileInfo:
         with self._prepare_sync(path, "STAT") as c:
