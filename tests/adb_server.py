@@ -275,6 +275,24 @@ SHELL_V2_COMMANDS = {
 }
 
 
+# Pushing to one of these paths fails with the given message.
+SYNC_PUSH_ERRORS = {
+    "/system/readonly.txt": "couldn't create file: Read-only file system",
+}
+
+
+async def refuse_push(ctx: "Context", error: str):
+    """Read all DATA chunks up to DONE, then reply FAIL like adbd."""
+    while True:
+        chunk_id = await ctx.reader.readexactly(4)
+        size = int.from_bytes(await ctx.reader.readexactly(4), "little")
+        if chunk_id == b"DONE":  # size holds the mtime
+            break
+        await ctx.reader.readexactly(size)
+    message = error.encode()
+    await ctx.send(b"FAIL" + struct.pack("<I", len(message)) + message)
+
+
 def send_shell_v2(writer, stream_id: int, payload: bytes):
     length = struct.pack(">I", len(payload))
     return writer.send(bytes([stream_id]) + length + payload)
@@ -347,11 +365,20 @@ async def host_tport_serial(ctx: Context):
     elif cmd.startswith("sync:"):
         await ctx.send(b"OKAY")
         # Consume the {COMMAND}{LittleEndianPathLength}{Path} request and drop
-        # the connection, as a restarted adb server would.
+        # the connection, as a restarted adb server would, unless a push to the
+        # path should be refused.
         header = await ctx.recv(8)
         if len(header) == 8:
             path_len = int.from_bytes(header[4:8], "little")
-            await ctx.recv(path_len)
+            path = (await ctx.recv(path_len)).decode()
+            if header[:4] == b"STAT" and path in SYNC_PUSH_ERRORS:
+                await ctx.send(b"STAT" + struct.pack("<III", 0, 0, 0))
+                return
+            # The path of a SEND request is "{path},{mode}"
+            error = SYNC_PUSH_ERRORS.get(path.rsplit(",", 1)[0])
+            if header[:4] == b"SEND" and error is not None:
+                await refuse_push(ctx, error)
+                return
         abort_connection(ctx.writer)
         return
     else:
