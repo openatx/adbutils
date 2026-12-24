@@ -179,4 +179,13 @@ def test_shell_battery(adb: adbutils.AdbClient):
     assert bat.voltage == 5000
     assert bat.temperature == 25.0
     assert bat.technology == "Li-ion"
+
+
+def test_shell_battery_missing_fields_are_none(adb: adbutils.AdbClient):
+    d = adb.device(serial="123456")
+    d.shell = lambda cmd: "Current Battery Service state:\n  level: 80"
+    bat = d.battery()
+    assert bat.level == 80
+    assert bat.temperature is None
+    assert bat.technology is None
     
