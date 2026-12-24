@@ -548,7 +548,7 @@ class ShellExtension(AbstractShellDevice):
         scale = get_key("scale", int)
         voltage = get_key("voltage", int)
         temperature = get_key("temperature", lambda x: int(x) / 10)
-        technology = shell_kvs.get("technology", str)
+        technology = shell_kvs.get("technology")
         return BatteryInfo(
             ac_powered=ac_powered,
             usb_powered=usb_powered,
