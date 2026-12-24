@@ -136,7 +136,8 @@ class Sync():
                     total_size += len(chunk)
                 status_msg = c.read_string(4)
                 if status_msg == _FAIL:
-                    error_message = c.read_string(c.read_uint32())
+                    size = int.from_bytes(c.read_exact(4), "little")
+                    error_message = c.read_exact(size).decode("utf-8", errors="replace")
                     raise AdbError(error_message, dst)
                 if status_msg != _OKAY:
                     raise AdbError(status_msg)

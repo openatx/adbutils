@@ -278,10 +278,11 @@ SHELL_V2_COMMANDS = {
 # Pushing to one of these paths fails with the given message.
 SYNC_PUSH_ERRORS = {
     "/system/readonly.txt": "couldn't create file: Read-only file system",
+    "/system/truncated.txt": None,  # the connection ends right after FAIL
 }
 
 
-async def refuse_push(ctx: "Context", error: str):
+async def refuse_push(ctx: "Context", error: Union[str, None]):
     """Read all DATA chunks up to DONE, then reply FAIL like adbd."""
     while True:
         chunk_id = await ctx.reader.readexactly(4)
@@ -289,6 +290,9 @@ async def refuse_push(ctx: "Context", error: str):
         if chunk_id == b"DONE":  # size holds the mtime
             break
         await ctx.reader.readexactly(size)
+    if error is None:
+        await ctx.send(b"FAIL")
+        return
     message = error.encode()
     await ctx.send(b"FAIL" + struct.pack("<I", len(message)) + message)
 
@@ -375,9 +379,9 @@ async def host_tport_serial(ctx: Context):
                 await ctx.send(b"STAT" + struct.pack("<III", 0, 0, 0))
                 return
             # The path of a SEND request is "{path},{mode}"
-            error = SYNC_PUSH_ERRORS.get(path.rsplit(",", 1)[0])
-            if header[:4] == b"SEND" and error is not None:
-                await refuse_push(ctx, error)
+            dst = path.rsplit(",", 1)[0]
+            if header[:4] == b"SEND" and dst in SYNC_PUSH_ERRORS:
+                await refuse_push(ctx, SYNC_PUSH_ERRORS[dst])
                 return
         abort_connection(ctx.writer)
         return
