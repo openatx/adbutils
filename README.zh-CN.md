@@ -325,6 +325,14 @@ output = d.sync.read_bytes("/data/local/tmp/hi.txt")
 # 拷贝到本地
 d.sync.pull("/data/local/tmp/hi.txt", "hi.txt")
 
+# 递归复制目录（包括嵌套目录和空目录）。
+# 将源目录的内容复制到新建的本地目录，不会额外创建 logs/ 子目录。
+# 返回复制的总字节数。
+total_bytes = d.sync.pull("/data/local/tmp/logs", "./logs-copy")
+
+# 如需复制到已存在的目录，请显式允许；同名文件可能被覆盖。
+# d.sync.pull("/data/local/tmp/logs", "./logs-copy", exist_ok=True)
+
 # 获取包的信息
 info = d.app_info("com.example.demo")
 if info:

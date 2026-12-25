@@ -328,6 +328,15 @@ output = d.sync.read_bytes("/data/local/tmp/hi.txt")
 # 拷贝到本地
 d.sync.pull("/data/local/tmp/hi.txt", "hi.txt")
 
+# Recursively pull a directory (including its nested and empty directories).
+# The contents are copied into a new local directory, not an extra logs/ subdirectory.
+# Returns the total number of bytes pulled.
+total_bytes = d.sync.pull("/data/local/tmp/logs", "./logs-copy")
+
+# To copy into an existing directory, explicitly allow it.
+# Files with matching names may be overwritten.
+# d.sync.pull("/data/local/tmp/logs", "./logs-copy", exist_ok=True)
+
 # 获取包的信息
 info = d.app_info("com.example.demo")
 if info:
