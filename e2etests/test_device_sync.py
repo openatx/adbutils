@@ -55,11 +55,11 @@ def test_pull_push_dirs(
     assert local_src_out_dir1.exists()
     assert local_src_out_dir1.is_dir()
 
-    are_dir_trees_equal(local_src_in_dir, local_src_out_dir1)
+    assert are_dir_trees_equal(local_src_in_dir, local_src_out_dir1)
 
     device.sync.pull(device_tmp_dir_path, local_src_out_dir2)
 
     assert local_src_out_dir2.exists()
     assert local_src_out_dir2.is_dir()
 
-    are_dir_trees_equal(local_src_in_dir, local_src_out_dir2)
+    assert are_dir_trees_equal(local_src_in_dir, local_src_out_dir2)
