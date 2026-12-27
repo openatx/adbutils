@@ -126,6 +126,20 @@ def test_screenshot_falls_back_to_file_and_pull(adb: adbutils.AdbClient):
     assert shell_calls[-1] == ["rm", "-f", remote_path]
 
 
+@pytest.mark.parametrize("flags, row", [
+    ([], "com.example.app"),
+    (["-i"], "com.example.app installer=com.android.vending"),
+    (["-f"], "/data/app/~~abc==/com.example.app-xyz==/base.apk=com.example.app"),
+    (["-f", "-i"], "/system/app/Example/Example.apk=com.example.app installer=null"),
+])
+def test_list_packages_returns_package_names(flags, row):
+    d = adbutils.AdbClient().device(serial="123456")
+    d.shell = mock.Mock(return_value=f"package:{row}\r\n")
+
+    assert d.list_packages(flags) == ["com.example.app"]
+    d.shell.assert_called_once_with(["pm", "list", "packages"] + flags)
+
+
 def test_window_size(adb: adbutils.AdbClient):
     d = adb.device(serial="123456")
     
