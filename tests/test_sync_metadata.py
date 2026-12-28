@@ -21,7 +21,8 @@ def test_stat_reads_whole_header(sync_with_short_reads):
     )
 
 
-def test_list_reads_whole_header(sync_with_short_reads):
-    assert sync_with_short_reads.list("/short-reads") == [
+@pytest.mark.parametrize("path", ["/short-reads", "/short-done"])
+def test_list_reads_whole_header(sync_with_short_reads, path):
+    assert sync_with_short_reads.list(path) == [
         FileInfo(0o100644, 12345, datetime.datetime.fromtimestamp(1700000000), "sample.txt")
     ]

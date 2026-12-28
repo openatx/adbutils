@@ -350,15 +350,18 @@ async def host_tport_serial(ctx: Context):
         header = await ctx.reader.readexactly(8)
         path_len = int.from_bytes(header[4:8], "little")
         path = await ctx.reader.readexactly(path_len)
-        if path == b"/short-reads":
+        if path in (b"/short-reads", b"/short-done"):
             mode, size, mtime = 0o100644, 12345, 1700000000
             if header[:4] == b"STAT":
                 await ctx.send(b"STAT" + struct.pack("<III", mode, size, mtime))
                 return
             if header[:4] == b"LIST":
                 name = b"sample.txt"
-                await ctx.send(b"DENT" + struct.pack("<IIII", mode, size, mtime, len(name))
-                               + name + b"DONE" + bytes(16))
+                # AOSP do_list writes a full dent for DONE. Also exercise a
+                # peer that closes immediately after the four-byte marker.
+                done = b"DONE" if path == b"/short-done" else struct.pack("<4sIIII", b"DONE", 0, 0, 0, 0)
+                entry = struct.pack("<4sIIII", b"DENT", mode, size, mtime, len(name))
+                await ctx.send(entry + name + done)
                 return
         # For the reconnect tests, act like a restarted adb server.
         abort_connection(ctx.writer)
