@@ -346,12 +346,24 @@ async def host_tport_serial(ctx: Context):
             await ctx.send(payload)
     elif cmd.startswith("sync:"):
         await ctx.send(b"OKAY")
-        # Consume the {COMMAND}{LittleEndianPathLength}{Path} request and drop
-        # the connection, as a restarted adb server would.
-        header = await ctx.recv(8)
-        if len(header) == 8:
-            path_len = int.from_bytes(header[4:8], "little")
-            await ctx.recv(path_len)
+        # Consume the {COMMAND}{LittleEndianPathLength}{Path} request.
+        header = await ctx.reader.readexactly(8)
+        path_len = int.from_bytes(header[4:8], "little")
+        path = await ctx.reader.readexactly(path_len)
+        if path in (b"/short-reads", b"/short-done"):
+            mode, size, mtime = 0o100644, 12345, 1700000000
+            if header[:4] == b"STAT":
+                await ctx.send(b"STAT" + struct.pack("<III", mode, size, mtime))
+                return
+            if header[:4] == b"LIST":
+                name = b"sample.txt"
+                # AOSP do_list writes a full dent for DONE. Also exercise a
+                # peer that closes immediately after the four-byte marker.
+                done = b"DONE" if path == b"/short-done" else struct.pack("<4sIIII", b"DONE", 0, 0, 0, 0)
+                entry = struct.pack("<4sIIII", b"DENT", mode, size, mtime, len(name))
+                await ctx.send(entry + name + done)
+                return
+        # For the reconnect tests, act like a restarted adb server.
         abort_connection(ctx.writer)
         return
     else:
