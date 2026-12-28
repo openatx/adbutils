@@ -53,7 +53,7 @@ class Sync():
     def stat(self, path: str) -> FileInfo:
         with self._prepare_sync(path, "STAT") as c:
             assert "STAT" == c.read_string(4)
-            mode, size, mtime = struct.unpack("<III", c.recv(12))
+            mode, size, mtime = struct.unpack("<III", c.read_exact(12))
             # when mtime is 0, windows will error
             mdtime = datetime.datetime.fromtimestamp(mtime) if mtime else None
             return FileInfo(mode, size, mdtime, path)
@@ -65,7 +65,7 @@ class Sync():
                 if response == _DONE:
                     break
                 mode, size, mtime, namelen = struct.unpack(
-                    "<IIII", c.recv(16))
+                    "<IIII", c.read_exact(16))
                 name = c.read_string(namelen)
                 try:
                     mtime = datetime.datetime.fromtimestamp(mtime)

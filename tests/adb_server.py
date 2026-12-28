@@ -346,12 +346,21 @@ async def host_tport_serial(ctx: Context):
             await ctx.send(payload)
     elif cmd.startswith("sync:"):
         await ctx.send(b"OKAY")
-        # Consume the {COMMAND}{LittleEndianPathLength}{Path} request and drop
-        # the connection, as a restarted adb server would.
-        header = await ctx.recv(8)
-        if len(header) == 8:
-            path_len = int.from_bytes(header[4:8], "little")
-            await ctx.recv(path_len)
+        # Consume the {COMMAND}{LittleEndianPathLength}{Path} request.
+        header = await ctx.reader.readexactly(8)
+        path_len = int.from_bytes(header[4:8], "little")
+        path = await ctx.reader.readexactly(path_len)
+        if path == b"/short-reads":
+            mode, size, mtime = 0o100644, 12345, 1700000000
+            if header[:4] == b"STAT":
+                await ctx.send(b"STAT" + struct.pack("<III", mode, size, mtime))
+                return
+            if header[:4] == b"LIST":
+                name = b"sample.txt"
+                await ctx.send(b"DENT" + struct.pack("<IIII", mode, size, mtime, len(name))
+                               + name + b"DONE" + bytes(16))
+                return
+        # For the reconnect tests, act like a restarted adb server.
         abort_connection(ctx.writer)
         return
     else:
