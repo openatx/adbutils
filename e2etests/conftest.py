@@ -1,6 +1,7 @@
 # coding: utf-8
 
 import pytest
+from uuid import uuid4
 from adbutils import AdbClient, adb, AdbDevice
 
 
@@ -33,12 +34,15 @@ def device_tmp_dir(device: AdbDevice):
 
 @pytest.fixture
 def device_tmp_dir_path(device: AdbDevice):
-    tmp_dir_path = "/sdcard/test_d"
+    tmp_dir_path = "/data/local/tmp/adbutils-sync-" + uuid4().hex
     yield tmp_dir_path
     device.rmtree(tmp_dir_path)
 
 @pytest.fixture
 def local_src_in_dir(tmpdir):
+    # tmpdir and tmp_path refer to the same test directory. Keep the input
+    # separate from the directories created by pull() in the test.
+    tmpdir = tmpdir.mkdir('source')
     tmpdir.join('1.txt').write('1\n')
     tmpdir.join('2.txt').write('2\n')
     tmpdir.join('3.txt').write('3\n')
