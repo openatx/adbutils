@@ -300,8 +300,10 @@ class ShellExtension(AbstractShellDevice):
         if filter_list:
             cmd.extend(filter_list)
         output = self.shell(cmd)
-        for m in re.finditer(r"^package:([^\s]+)\r?$", output, re.M):
-            result.append(m.group(1))
+        # Ignore the installer field added by -i. With -f the first field is
+        # path=package, and the APK path itself can contain '='.
+        for m in re.finditer(r"^package:(\S+)", output, re.M):
+            result.append(m.group(1).rsplit("=", 1)[-1])
         return list(sorted(result))
 
     def uninstall(self, pkg_name: str):
